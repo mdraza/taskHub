@@ -1,20 +1,3 @@
-// import express, { Request, Response } from "express";
-
-// const app = express();
-
-// // Global middleware
-// app.use(express.json());
-
-// // Health check route
-// app.get("/health", (req: Request, res: Response) => {
-//   res.status(200).json({
-//     success: true,
-//     message: "TaskHub API is running",
-//   });
-// });
-
-// export default app;
-
 import express from "express";
 
 import taskRoutes from "./routes/task.routes";

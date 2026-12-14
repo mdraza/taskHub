@@ -8,7 +8,7 @@ const taskSchema = new Schema<ITask>(
       required: true,
       trim: true,
       unique: true,
-      minlength: 3,
+      minlength: 10,
       maxlength: 100,
     },
 

@@ -1,14 +1,46 @@
 import { Task } from "../models/task.model";
-import { CreateTaskInput } from "../types/task.types";
+
+import { CreateTaskInput, UpdateTaskInput } from "../types/task.types";
 
 class TaskRepository {
+  // 1. Find by title
   async findByTitle(title: string) {
-    console.log("4. Repository - findByTitle");
     return Task.findOne({ title }).exec();
   }
 
+  // 2. Create task
   async create(data: CreateTaskInput) {
-    return Task.create(data);
+    return await Task.create(data);
+  }
+
+  // 3. Get all tasks
+  async findAll() {
+    return Task.find({ status: "pending" })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+  }
+
+  // 4. Get task by ID
+  async findById(id: string) {
+    return Task.findById(id).lean().exec();
+  }
+
+  // 5. Update task
+  async updateById(id: string, data: UpdateTaskInput) {
+    return Task.findByIdAndUpdate(
+      id,
+      { $set: data },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).exec();
+  }
+
+  // 6. Delete task
+  async deleteById(id: string) {
+    return Task.findByIdAndDelete(id).exec();
   }
 }
 
