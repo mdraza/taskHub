@@ -1,3 +1,12 @@
+import type { z } from "zod";
+
+import type {
+  createTaskSchema,
+  updateTaskSchema,
+  taskIdSchema,
+  taskQuerySchema,
+} from "../validators/task.validator";
+
 export type TaskStatus = "pending" | "in-progress" | "completed";
 
 export type TaskPriority = "low" | "medium" | "high";
@@ -11,14 +20,12 @@ export interface ITask {
   updatedAt: Date;
 }
 
-export interface CreateTaskInput {
-  title: string;
-  description?: string;
-  priority?: TaskPriority;
-}
+// Automatically inferred types
 
-export type UpdateTaskInput = Partial<CreateTaskInput>;
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
-export interface TaskParams {
-  id: string;
-}
+export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+export type TaskParams = z.infer<typeof taskIdSchema>;
+
+export type TaskQuery = z.infer<typeof taskQuerySchema>;

@@ -1,5 +1,9 @@
 import { taskRepository } from "../repositories/task.repository";
-import { CreateTaskInput, UpdateTaskInput } from "../types/task.types";
+import {
+  CreateTaskInput,
+  UpdateTaskInput,
+  TaskQuery,
+} from "../types/task.types";
 import { AppError } from "../utils/AppError";
 
 class TaskService {
@@ -20,8 +24,8 @@ class TaskService {
   }
 
   // 2. Get All Tasks
-  async getAllTasks() {
-    return taskRepository.findAll();
+  async getAllTasks(filters: TaskQuery = {}) {
+    return taskRepository.findAll(filters);
   }
 
   // 3. Get Task By ID
@@ -29,7 +33,7 @@ class TaskService {
     const task = await taskRepository.findById(id);
 
     if (!task) {
-      throw new AppError(404, "Task not found");
+      throw new AppError(404, "Task not found", "TASK_NOT_FOUND");
     }
 
     return task;
@@ -46,7 +50,11 @@ class TaskService {
       const existingTask = await taskRepository.findByTitle(title);
 
       if (existingTask && existingTask._id.toString() !== id) {
-        throw new AppError(409, "Task with this title already exists");
+        throw new AppError(
+          409,
+          "Task with this title already exists",
+          "DUPLICATE_TASK",
+        );
       }
 
       data = {

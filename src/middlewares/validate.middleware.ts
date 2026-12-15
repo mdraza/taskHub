@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 
 import { ZodType } from "zod";
 
-type ValidationSource = "body" | "params";
+type ValidationSource = "body" | "params" | "query";
 
 export const validate = (
   schema: ZodType,
@@ -16,24 +16,10 @@ export const validate = (
       return;
     }
 
-    if (
-      source === "body" &&
-      typeof result.data === "object" &&
-      result.data !== null &&
-      "title" in result.data &&
-      typeof result.data.title === "string" &&
-      result.data.title.length < 10
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Task title must be at least 10 characters long",
-      });
-      return;
-    }
-
-    if (source === "body") {
-      req.body = result.data;
-    }
+    res.locals.validated = {
+      ...res.locals.validated,
+      [source]: result.data,
+    };
 
     next();
   };

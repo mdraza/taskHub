@@ -1,6 +1,10 @@
 import { Task } from "../models/task.model";
 
-import { CreateTaskInput, UpdateTaskInput } from "../types/task.types";
+import {
+  CreateTaskInput,
+  UpdateTaskInput,
+  TaskQuery,
+} from "../types/task.types";
 
 class TaskRepository {
   // 1. Find by title
@@ -14,11 +18,8 @@ class TaskRepository {
   }
 
   // 3. Get all tasks
-  async findAll() {
-    return Task.find({ status: "pending" })
-      .sort({ createdAt: -1 })
-      .lean()
-      .exec();
+  async findAll(filters: TaskQuery = {}) {
+    return Task.find(filters).sort({ createdAt: -1 }).lean().exec();
   }
 
   // 4. Get task by ID

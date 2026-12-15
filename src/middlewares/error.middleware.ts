@@ -1,7 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 
+import mongoose from "mongoose";
 import { ZodError } from "zod";
+
 import { AppError } from "../utils/AppError";
+import { env } from "../config/env";
 
 export const errorHandler = (
   error: unknown,
@@ -14,64 +17,121 @@ export const errorHandler = (
     return;
   }
 
-  // 1. Zod validation error
-  if (error instanceof ZodError) {
-    res.status(400).json({
-      success: false,
-      message: "Validation failed",
-      errors: error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
-    });
+  let statusCode = 500;
+  let message = "Internal server error";
+  let code = "INTERNAL_SERVER_ERROR";
+  let details: unknown;
 
-    return;
-  }
-
-  // 2. Application error
+  // 1. Custom application errors
   if (error instanceof AppError) {
-    res.status(error.statusCode).json({
-      success: false,
-      message: error.message,
-    });
-
-    return;
+    statusCode = error.statusCode;
+    message = error.message;
+    code = error.code;
+    details = error.details;
   }
 
-  // 3. MongoDB duplicate key error
-  if (
+  // 2. Zod validation errors
+  else if (error instanceof ZodError) {
+    statusCode = 400;
+    message = "Validation failed";
+    code = "VALIDATION_ERROR";
+
+    details = error.issues.map((issue) => ({
+      field: issue.path.join(".") || "request",
+      message: issue.message,
+    }));
+  }
+
+  // 3. Mongoose validation errors
+  else if (error instanceof mongoose.Error.ValidationError) {
+    statusCode = 400;
+    message = "Database validation failed";
+    code = "DATABASE_VALIDATION_ERROR";
+
+    details = Object.values(error.errors).map((item) => ({
+      field: item.path,
+      message: "Invalid field value",
+    }));
+  }
+
+  // 4. Mongoose casting errors
+  else if (error instanceof mongoose.Error.CastError) {
+    statusCode = 400;
+    message = "Invalid field value";
+    code = "INVALID_FIELD_VALUE";
+
+    details = {
+      field: error.path,
+    };
+  }
+
+  // 5. MongoDB duplicate key errors
+  else if (
     typeof error === "object" &&
     error !== null &&
     "code" in error &&
     error.code === 11000
   ) {
-    res.status(409).json({
-      success: false,
-      message: "Task with this title already exists",
-    });
-
-    return;
+    statusCode = 409;
+    message = "Task with this title already exists";
+    code = "DUPLICATE_TASK";
   }
 
-  // 4. Invalid JSON request
-  if (
+  // 6. Invalid JSON
+  else if (
     error instanceof SyntaxError &&
     "type" in error &&
     error.type === "entity.parse.failed"
   ) {
-    res.status(400).json({
-      success: false,
-      message: "Invalid JSON request body",
-    });
-
-    return;
+    statusCode = 400;
+    message = "Invalid JSON request body";
+    code = "INVALID_JSON";
   }
 
-  // 5. Unexpected error
-  console.error(error);
+  // 7. Payload too large
+  else if (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.too.large"
+  ) {
+    statusCode = 413;
+    message = "Request payload is too large";
+    code = "PAYLOAD_TOO_LARGE";
+  }
 
-  res.status(500).json({
+  // 8. Server-side error logging
+  if (statusCode >= 500) {
+    console.error({
+      requestId: res.locals.requestId,
+      method: req.method,
+      path: req.path,
+      code,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+
+      ...(env.NODE_ENV === "development" &&
+        error instanceof Error && {
+          stack: error.stack,
+        }),
+    });
+  }
+
+  // 9. Standardized error response
+  res.status(statusCode).json({
     success: false,
-    message: "Internal server error",
+    statusCode,
+    message,
+    code,
+    timestamp: new Date().toISOString(),
+    requestId: res.locals.requestId,
+
+    ...(details !== undefined && {
+      details,
+    }),
+
+    ...(env.NODE_ENV === "development" &&
+      error instanceof Error && {
+        stack: error.stack,
+      }),
   });
 };

@@ -1,82 +1,78 @@
 import { Request, Response } from "express";
+
 import { taskService } from "../services/task.service";
 
 import {
   CreateTaskInput,
   UpdateTaskInput,
   TaskParams,
+  TaskQuery,
 } from "../types/task.types";
+
+import { ApiResponse } from "../utils/ApiResponse";
 
 class TaskController {
   // 1. Create Task
-  createTask = async (
-    req: Request<{}, {}, CreateTaskInput>,
-    res: Response,
-  ): Promise<void> => {
-    const task = await taskService.createTask(req.body);
+  createTask = async (req: Request, res: Response): Promise<void> => {
+    const data: CreateTaskInput = res.locals.validated.body;
 
-    res.status(201).json({
-      success: true,
-      message: "Task created successfully",
-      data: task,
-    });
+    const task = await taskService.createTask(data);
+
+    res
+      .status(201)
+      .json(new ApiResponse(201, "Task created successfully", task));
   };
 
   // 2. Get All Tasks
   getAllTasks = async (req: Request, res: Response): Promise<void> => {
-    const tasks = await taskService.getAllTasks();
+    const filters: TaskQuery = res.locals.validated.query;
 
-    res.status(200).json({
-      success: true,
-      count: tasks.length,
-      data: tasks,
-    });
+    const requestId = res.locals.requestId;
+
+    const tasks = await taskService.getAllTasks(filters);
+
+    res.status(200).json(
+      new ApiResponse(200, "Tasks fetched successfully", {
+        count: tasks.length,
+        requestId,
+        tasks,
+      }),
+    );
   };
 
   // 3. Get Task By ID
-  getTaskById = async (
-    req: Request<TaskParams>,
-    res: Response,
-  ): Promise<void> => {
-    const { id } = req.params;
+  getTaskById = async (req: Request, res: Response): Promise<void> => {
+    const { id }: TaskParams = res.locals.validated.params;
 
     const task = await taskService.getTaskById(id);
 
-    res.status(200).json({
-      success: true,
-      data: task,
-    });
+    res
+      .status(200)
+      .json(new ApiResponse(200, "Task fetched successfully", task));
   };
 
   // 4. Update Task
-  updateTask = async (
-    req: Request<TaskParams, {}, UpdateTaskInput>,
-    res: Response,
-  ): Promise<void> => {
-    const { id } = req.params;
+  updateTask = async (req: Request, res: Response): Promise<void> => {
+    const { id }: TaskParams = res.locals.validated.params;
 
-    const task = await taskService.updateTask(id, req.body);
+    const data: UpdateTaskInput = res.locals.validated.body;
 
-    res.status(200).json({
-      success: true,
-      message: "Task updated successfully",
-      data: task,
-    });
+    const task = await taskService.updateTask(id, data);
+
+    res
+      .status(200)
+      .json(new ApiResponse(200, "Task updated successfully", task));
   };
 
   // 5. Delete Task
-  deleteTask = async (
-    req: Request<TaskParams>,
-    res: Response,
-  ): Promise<void> => {
-    const { id } = req.params;
+  deleteTask = async (req: Request, res: Response): Promise<void> => {
+    const { id }: TaskParams = res.locals.validated.params;
 
     await taskService.deleteTask(id);
 
-    res.status(200).json({
-      success: true,
-      message: "Task deleted successfully",
-    });
+    res
+      .status(200)
+      .json(new ApiResponse(200, "Task deleted successfully", null));
   };
 }
 
