@@ -20,12 +20,12 @@ export interface ITask {
   updatedAt: Date;
 }
 
+export interface TaskEntity extends ITask {
+  _id: string;
+}
+
 // Automatically inferred types
-
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
-
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
-
 export type TaskParams = z.infer<typeof taskIdSchema>;
-
 export type TaskQuery = z.infer<typeof taskQuerySchema>;

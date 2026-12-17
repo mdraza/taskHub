@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 
-import { taskService } from "../services/task.service";
+import type { TaskService } from "../services/task.service";
 
-import {
+import type {
   CreateTaskInput,
   UpdateTaskInput,
   TaskParams,
@@ -11,12 +11,14 @@ import {
 
 import { ApiResponse } from "../utils/ApiResponse";
 
-class TaskController {
+export class TaskController {
+  constructor(private readonly service: TaskService) {}
+
   // 1. Create Task
   createTask = async (req: Request, res: Response): Promise<void> => {
     const data: CreateTaskInput = res.locals.validated.body;
 
-    const task = await taskService.createTask(data);
+    const task = await this.service.createTask(data);
 
     res
       .status(201)
@@ -27,14 +29,11 @@ class TaskController {
   getAllTasks = async (req: Request, res: Response): Promise<void> => {
     const filters: TaskQuery = res.locals.validated.query;
 
-    const requestId = res.locals.requestId;
-
-    const tasks = await taskService.getAllTasks(filters);
+    const tasks = await this.service.getAllTasks(filters);
 
     res.status(200).json(
       new ApiResponse(200, "Tasks fetched successfully", {
         count: tasks.length,
-        requestId,
         tasks,
       }),
     );
@@ -44,7 +43,7 @@ class TaskController {
   getTaskById = async (req: Request, res: Response): Promise<void> => {
     const { id }: TaskParams = res.locals.validated.params;
 
-    const task = await taskService.getTaskById(id);
+    const task = await this.service.getTaskById(id);
 
     res
       .status(200)
@@ -57,7 +56,7 @@ class TaskController {
 
     const data: UpdateTaskInput = res.locals.validated.body;
 
-    const task = await taskService.updateTask(id, data);
+    const task = await this.service.updateTask(id, data);
 
     res
       .status(200)
@@ -68,12 +67,21 @@ class TaskController {
   deleteTask = async (req: Request, res: Response): Promise<void> => {
     const { id }: TaskParams = res.locals.validated.params;
 
-    await taskService.deleteTask(id);
+    await this.service.deleteTask(id);
 
     res
       .status(200)
       .json(new ApiResponse(200, "Task deleted successfully", null));
   };
-}
 
-export const taskController = new TaskController();
+  // 6. Complete Task
+  completeTask = async (req: Request, res: Response): Promise<void> => {
+    const { id }: TaskParams = res.locals.validated.params;
+
+    const task = await this.service.completeTask(id);
+
+    res
+      .status(200)
+      .json(new ApiResponse(200, "Task completed successfully", task));
+  };
+}

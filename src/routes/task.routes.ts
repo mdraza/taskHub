@@ -1,6 +1,7 @@
 import { Router } from "express";
 
-import { taskController } from "../controllers/task.controller";
+// Import from Composition Root
+import { taskController } from "../container";
 
 import {
   createTaskSchema,
@@ -48,6 +49,13 @@ router.delete(
   "/:id",
   validate(taskIdSchema, "params"),
   asyncHandler(taskController.deleteTask),
+);
+
+// Complete Task
+router.patch(
+  "/:id/complete",
+  validate(taskIdSchema, "params"),
+  asyncHandler(taskController.completeTask),
 );
 
 export default router;

@@ -1,23 +1,32 @@
-import { taskRepository } from "../repositories/task.repository";
-import {
+import type { ITaskRepository } from "../interfaces/task-repository.interface";
+
+import type {
   CreateTaskInput,
   UpdateTaskInput,
   TaskQuery,
 } from "../types/task.types";
+
 import { AppError } from "../utils/AppError";
 
-class TaskService {
+export class TaskService {
+  // Constructor-based Dependency Injection
+  constructor(private readonly repository: ITaskRepository) {}
+
   // 1. Create Task
   async createTask(data: CreateTaskInput) {
     const title = data.title.trim();
 
-    const existingTask = await taskRepository.findByTitle(title);
+    const existingTask = await this.repository.findByTitle(title);
 
     if (existingTask) {
-      throw new AppError(409, "Task with this title already exists");
+      throw new AppError(
+        409,
+        "Task with this title already exists",
+        "DUPLICATE_TASK",
+      );
     }
 
-    return taskRepository.create({
+    return this.repository.create({
       ...data,
       title,
     });
@@ -25,12 +34,12 @@ class TaskService {
 
   // 2. Get All Tasks
   async getAllTasks(filters: TaskQuery = {}) {
-    return taskRepository.findAll(filters);
+    return this.repository.findAll(filters);
   }
 
   // 3. Get Task By ID
   async getTaskById(id: string) {
-    const task = await taskRepository.findById(id);
+    const task = await this.repository.findById(id);
 
     if (!task) {
       throw new AppError(404, "Task not found", "TASK_NOT_FOUND");
@@ -43,18 +52,19 @@ class TaskService {
   async updateTask(id: string, data: UpdateTaskInput) {
     const task = await this.getTaskById(id);
 
-    // Check duplicate title only if title changes
-    if (data.title !== undefined && data.title.trim() !== task.title) {
+    if (data.title !== undefined) {
       const title = data.title.trim();
 
-      const existingTask = await taskRepository.findByTitle(title);
+      if (title !== task.title) {
+        const existingTask = await this.repository.findByTitle(title);
 
-      if (existingTask && existingTask._id.toString() !== id) {
-        throw new AppError(
-          409,
-          "Task with this title already exists",
-          "DUPLICATE_TASK",
-        );
+        if (existingTask && existingTask._id !== task._id) {
+          throw new AppError(
+            409,
+            "Task with this title already exists",
+            "DUPLICATE_TASK",
+          );
+        }
       }
 
       data = {
@@ -63,10 +73,10 @@ class TaskService {
       };
     }
 
-    const updatedTask = await taskRepository.updateById(id, data);
+    const updatedTask = await this.repository.updateById(id, data);
 
     if (!updatedTask) {
-      throw new AppError(404, "Task not found");
+      throw new AppError(404, "Task not found", "TASK_NOT_FOUND");
     }
 
     return updatedTask;
@@ -74,17 +84,37 @@ class TaskService {
 
   // 5. Delete Task
   async deleteTask(id: string) {
-    const deletedTask = await taskRepository.deleteById(id);
-    console.log("Deleted Task:", deletedTask);
-
-    if (deletedTask?.priority === "high") {
-      throw new AppError(400, "Cannot delete a high priority task");
-    }
+    const deletedTask = await this.repository.deleteById(id);
 
     if (!deletedTask) {
-      throw new AppError(404, "Task not found");
+      throw new AppError(404, "Task not found", "TASK_NOT_FOUND");
     }
   }
-}
 
-export const taskService = new TaskService();
+  // 6. Complete Task
+  async completeTask(id: string) {
+    // Atomic conditional update
+    const completedTask = await this.repository.completeById(id);
+
+    if (completedTask) {
+      return completedTask;
+    }
+
+    // Identify why the update failed
+    const task = await this.getTaskById(id);
+
+    if (task.status === "completed") {
+      throw new AppError(
+        409,
+        "Task is already completed",
+        "TASK_ALREADY_COMPLETED",
+      );
+    }
+
+    throw new AppError(
+      409,
+      "Task cannot be completed",
+      "INVALID_TASK_TRANSITION",
+    );
+  }
+}
