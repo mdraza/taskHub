@@ -28,6 +28,7 @@ export const updateTaskSchema = z
     title: titleSchema.optional(),
     description: descriptionSchema.optional(),
     priority: prioritySchema.optional(),
+    status: statusSchema.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field is required",
