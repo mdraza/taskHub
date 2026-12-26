@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 
 import taskRoutes from "./routes/task.routes";
 import { requestLogger } from "./middlewares/logger.middleware";
@@ -7,6 +8,16 @@ import { AppError } from "./utils/AppError";
 import { ApiResponse } from "./utils/ApiResponse";
 
 const app = express();
+
+// CORS Configuration
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  }),
+);
 
 // 1. Request logging
 app.use(requestLogger);
