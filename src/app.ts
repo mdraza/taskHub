@@ -6,6 +6,8 @@ import { requestLogger } from "./middlewares/logger.middleware";
 import { errorHandler } from "./middlewares/error.middleware";
 import { AppError } from "./utils/AppError";
 import { ApiResponse } from "./utils/ApiResponse";
+import cookieParser from "cookie-parser";
+import authRoutes from "./modules/auth/auth.routes";
 
 const app = express();
 
@@ -18,6 +20,12 @@ app.use(
     credentials: true,
   }),
 );
+
+app.use(express.json());
+
+app.use(cookieParser());
+
+app.use("/api/auth", authRoutes);
 
 // 1. Request logging
 app.use(requestLogger);

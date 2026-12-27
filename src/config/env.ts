@@ -11,6 +11,11 @@ const envSchema = z.object({
     .default("development"),
 
   MONGO_URI: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  // FRONTEND_URL: z.string().url(),
 });
 
 const result = envSchema.safeParse(process.env);
